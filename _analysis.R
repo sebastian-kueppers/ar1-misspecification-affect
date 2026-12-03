@@ -500,6 +500,12 @@ print(tab_len, n = Inf, width = Inf)
 # 18 Emotion Regulation Effort (2020)                             133      931     46      26    56         0      896     16.2
 
 
+# Misspecification of long time series
+long <- dplyr::filter(rq1_results, n_obs > 150)
+cluster_ci(long, "adcf_p")
+# est  2.5% 97.5% 
+#   52.8  48.2  57.5 
+
 # all
 rq1_results %>%
   dplyr::select(adcf_p, srho_p, hsic_p, gspec_p, bds_p) %>%
