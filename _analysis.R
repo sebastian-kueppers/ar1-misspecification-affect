@@ -606,6 +606,9 @@ p
 ggsave("figures/upset_misspecification.png", p, width = 9, height = 6, units = "in", dpi = 300, bg = "white")
 
 
+col_aff <- c("Positive affect" = "#009E73",   
+             "Negative affect" = "#7B3FA0")   
+
 rq1_long <- rq1_results %>%
   filter(!is.na(affect_type)) %>%
   dplyr::select(ID, n_obs, affect_type, ADCF = adcf_p, BDS = bds_p) %>%
@@ -616,10 +619,20 @@ rq1_long <- rq1_results %>%
                                  NEG = "Negative affect"),
                           levels = c("Positive affect", "Negative affect")))
 
-rq1_long %>% count(Test, affect)                   # n per facet for the note
+avg_test <- rq1_long %>%
+  group_by(Test) %>%
+  summarise(rate = mean(misspec), .groups = "drop") %>%
+  mutate(label = sprintf("%.1f%%", rate * 100))
+
 
 p_len <- ggplot(rq1_long, aes(x = n_obs, y = misspec,
                               colour = affect, fill = affect)) +
+  geom_hline(yintercept = .05, linetype = "dashed", colour = "grey50") +
+  geom_hline(data = avg_test, aes(yintercept = rate),
+             colour = "grey15", linewidth = 0.5, inherit.aes = FALSE) +
+  geom_text(data = avg_test, aes(x = Inf, y = rate, label = label),
+            hjust = 1.05, vjust = -0.5, size = 3.2, colour = "grey15",
+            inherit.aes = FALSE) +
   geom_smooth(method = "gam", formula = y ~ s(x, k = 10),
               method.args = list(family = binomial, method = "REML"),
               alpha = 0.2, linewidth = 1) +
@@ -627,10 +640,9 @@ p_len <- ggplot(rq1_long, aes(x = n_obs, y = misspec,
            alpha = 0.02, length = unit(0.02, "npc"), show.legend = FALSE) +
   geom_rug(data = rq1_long %>% filter(misspec == 1), sides = "t",
            alpha = 0.02, length = unit(0.02, "npc"), show.legend = FALSE) +
-  geom_hline(yintercept = .05, linetype = "dashed", colour = "grey50") +
   facet_wrap(~ Test) +
-  scale_colour_manual(values = col_full, name = NULL) +
-  scale_fill_manual(values = col_full, name = NULL) +
+  scale_colour_manual(values = col_aff, name = NULL) +
+  scale_fill_manual(values = col_aff, name = NULL) +
   scale_y_continuous(limits = c(0, 1), labels = function(x) paste0(x * 100, "%")) +
   labs(x = "Time series length (non-missing observations)",
        y = "AR(1)-misspecified series") +
