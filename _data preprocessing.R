@@ -613,7 +613,9 @@ for(k in 1:length(df.list)){
   s_min = unique(inpstudy$scale_min)
   s_max = unique(inpstudy$scale_max)
 
-  # range of -2.5 to 2.5
+  # Linear rescaling from -2.5 to 2.5 is inherited from a shared preprocessing 
+  # pipeline of Bianchi et al. (10.17605/OSF.IO/N9R8K). All analyses we run
+  # are person-by-item analyses and therefore invariant to linear transformations.
   for(j in items){
     df.list[[k]][,j] <- (df.list[[k]][,j] - s_min) / (s_max-s_min) * 5 - 2.5
   }
