@@ -1,13 +1,10 @@
 # ==============================================================================
 # Supplementary analyses RQ1: misspecification of AR(2) models
+# Reported in the Supplementary Materials, Section 6.7
 #
 # Same procedure as RQ1 in _analysis.R, with an AR(2) instead of an AR(1)
 # null model:
 #   y_t = c + phi1 * y_{t-1} + phi2 * y_{t-2} + e_t
-# fitted by CLS (OLS on complete lag sets; no lag spans the night or a missed
-# beep). Misspecification is tested on the standardized AR(2) residuals
-# against a refit bootstrap null that simulates from the fitted AR(2)
-# (test_rb_refit_model(), section 5).
 #
 # Contents:
 #   1. Data (as in _analysis.R)
@@ -15,7 +12,7 @@
 #   3. Parameters
 #   4. Null model (the only section that differs between the supp_RQ1_* scripts)
 #   5. Run tests
-#   6. Inspect results, incl. comparison with the AR(1) results of the main text
+#   6. Inspect results, comparison with the AR(1) results of the main text
 # ==============================================================================
 
 library(tidyverse)
@@ -24,8 +21,6 @@ library(future)
 library(furrr)
 library(progressr)
 library(rlang)
-
-
 
 # ==============================================================================
 # 1 Data
@@ -43,9 +38,8 @@ source("helpers/bds.R")
 source("helpers/gspec.R")
 source("helpers/hsic.R")
 source("helpers/srho.R")
-source("helpers/rb_refit.R")   # statistic registry and defaults, used by test_rb_refit_model() below
+source("helpers/rb_refit.R")  
 
-# AR(1) results of the main text, for comparison in section 6
 rq1_results_main_file <- "results/rq1_results_2026-10-22_125950.Rdata"
 
 
@@ -104,7 +98,6 @@ RQ1.tests <- c(
 )
 
 # Should NAs in residuals be deleted pairwise? (FALSE = list-wise deletion)
-# BDS and Srho test do not offer pairwise deletion
 PAIRWISE_NA_DELETION <- TRUE
 na_handling <- if (PAIRWISE_NA_DELETION) "pairwise" else "strip"
 
@@ -120,8 +113,6 @@ RQ1.stat_args <- list(
 B <- 199
 
 # Run on a random subsample of the series? (share in (0, 1]; 1 = all).
-# row_id is assigned before subsampling, so each series keeps its bootstrap
-# seed (seed = row_id), and row_id is the same as in _analysis.R.
 RQ1.subsample      <- 1
 RQ1.subsample_seed <- 2026
 
@@ -140,8 +131,7 @@ stopifnot(all(RQ1.tests %in% c("adcf", "gspec", "hsic", "srho", "bds")))
 null_aux <- function(d) NULL
 
 # CLS fit: OLS of y_t on y_{t-1} and y_{t-2}. Triplets containing an NA are
-# dropped, so the first two observed beeps after a gap (incl. the night) are
-# not outcomes and their residuals are NA.
+# dropped
 null_fit <- function(x, aux) {
   n  <- length(x)
   l1 <- c(NA, x[-n])
@@ -154,14 +144,13 @@ null_fit <- function(x, aux) {
        stationary = all(Mod(polyroot(c(1, -phi))) > 1))
 }
 
-# Simulation: x_t = phi1 x_{t-1} + phi2 x_{t-2} + e_t (the intercept is
-# irrelevant because the refit estimates one)
+# Simulation: x_t = phi1 x_{t-1} + phi2 x_{t-2} + e_t 
 null_sim <- function(par, e, n, burn, aux) {
   eb <- sample(e, n + burn, replace = TRUE)
   as.numeric(stats::filter(eb, par, method = "recursive"))[(burn + 1):(n + burn)]
 }
 
-# Descriptives of the observed fit, stored with the results
+# Descriptives of the observed fit
 null_info <- function(x, aux) {
   n  <- length(x)
   l1 <- c(NA, x[-n])
@@ -328,7 +317,7 @@ load("results/supp_rq1_AR2_results_2026-10-31_165240.Rdata")
 
 tests_p <- paste0(RQ1.tests, "_p")
 
-# 1. Misspecification rate per test ============================================
+# Misspecification rate per test ============================================
 supp_results %>%
   dplyr::select(all_of(tests_p)) %>%
   pivot_longer(everything(), names_to = "test", values_to = "p") %>%
@@ -357,39 +346,3 @@ supp_results %>%
 #   adcf_p gspec_p hsic_p srho_p bds_p
 # 1    965     620    965    620   633
 
-# 2. Comparison with the AR(1) results (same series, paired) ===================
-main <- local({ load(rq1_results_main_file); rq1_results })
-
-cmp <- supp_results %>%
-  dplyr::select(ID, n_obs, all_of(tests_p)) %>%
-  inner_join(dplyr::select(main, ID, all_of(tests_p)), by = "ID",
-             suffix = c("_supp", "_ar1"))
-
-for (t in tests_p) {
-  a <- cmp[[paste0(t, "_ar1")]]  <= 0.05
-  s <- cmp[[paste0(t, "_supp")]] <= 0.05
-  ok <- !is.na(a) & !is.na(s)
-  cat("\n==", t, "== (n =", sum(ok), ")\n")
-  tab <- table(AR1  = factor(a[ok], levels = c(FALSE, TRUE)),
-               supp = factor(s[ok], levels = c(FALSE, TRUE)))
-  print(tab)
-  cat(sprintf("AR(1): %.1f%%   %s: %.1f%%\n",
-              100 * mean(a[ok]), model_label, 100 * mean(s[ok])))
-  print(mcnemar.test(tab))
-}
-
-# rejection rates by series length
-cmp %>%
-  mutate(n_obs_bin = cut(n_obs,
-                         breaks = c(25, 50, 75, 100, 125, 150, Inf),
-                         labels = c("25-50","51-75","76-100","101-125","126-150",">150"),
-                         include.lowest = TRUE)) %>%
-  group_by(n_obs_bin) %>%
-  summarise(n = n(),
-            across(ends_with(c("_ar1", "_supp")), ~ mean(.x <= 0.05, na.rm = TRUE) * 100),
-            .groups = "drop")
-
-# 3. Model-specific descriptives ===============================================
-# share of series with a significant lag-2 coefficient, and distribution of phi2
-summary(supp_results$phi2)
-mean(supp_results$phi2_p <= 0.05, na.rm = TRUE)

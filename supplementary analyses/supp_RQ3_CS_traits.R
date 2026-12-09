@@ -1,21 +1,18 @@
 # ==============================================================================
 # Supplementary analyses RQ3: Person-level characteristics and
-# complex-system signatures (Supplementary Materials, Section 6.1)
+# complex-system signatures (Supplementary Materials, Section 8.1)
 #
 # Contents:
 #   1. Data preparation and trait availability (series, persons, datasets)
 #   2. Nonlinearity
-#      2.1 Logistic: EDF > 1.001                         -> ORs
-#      2.2 Gamma (log): EDF - 1 among EDF > 1.001        -> ratios of means
+#      2.1 Logistic: EDF > 1.001                         
+#      2.2 Gamma (log): EDF - 1 among EDF > 1.001        
 #   3. Regime shifts
-#      3.1 Poisson (log): changepoint count + scale(log T) -> RRs
+#      3.1 Poisson (log): changepoint count + scale(log T) -
 #   4. State dependence (optimal S-map theta)
 #      4.1 Logistic: theta > 0 (main model)
 #      4.2 Sensitivity: logistic, theta = 8 (upper grid bound)
 #      4.3 Sensitivity: Gamma (log), 0 < theta < 8
-#
-# Reported in: Supplement 6.1.1-6.1.3; Table SXX (main models);
-#   TableS_traits_theta_sensitivity (4.2, 4.3)
 # ==============================================================================
 
 

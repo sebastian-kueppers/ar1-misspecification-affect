@@ -1,17 +1,11 @@
 # ==============================================================================
 # Supplementary analyses RQ1: AR(1) misspecification per participant
+# Reported in the Supplementary Materials, Section 6.4
 #
-# Exploratory and descriptive (not preregistered). Describes how series
-# classified as AR(1)-misspecified (p <= .05) are distributed across
-# participants, to check whether a subset of participants accounts for the
+# Exploratory and descriptive (not preregistered). Checks whether series
+# classified as AR(1)-misspecified (p <= .05) are distributed equally across
+# participants, or whether a subset of participants accounts for the
 # overall misspecification rate.
-#
-# Observed: empirical cumulative distribution (ECDF) of each participant's
-# proportion of misspecified series, per test (testable series of that test).
-# Chance reference: the same distribution if every series of a participant had
-# its dataset's misspecification rate, independently of the participant
-# (binomial with the participant's number of series; R_SIM simulated samples).
-# No significance test.
 #
 # Contents:
 #   1. Saved RQ1 results
@@ -45,12 +39,12 @@ load("results/rq1_results_2026-10-22_125950.Rdata")
 # 2 Parameters
 # ==============================================================================
 
-ALPHA <- .05                    # classification rule, as in the main analysis
-R_SIM <- 500                    # simulated reference samples
+ALPHA <- .05                    
+R_SIM <- 500                    
 SEED  <- 2026
 GRID  <- seq(0, 1, by = 0.005)  # x-grid for the ECDFs
 
-# ranges for the table (requested by Pete)
+# table ranges
 BRKS   <- c(-Inf, .1, .2, .3, .4, .5, Inf)
 LABS_R <- c("0–9%", "10–19%", "20–29%", "30–39%", "40–49%", "≥ 50%")
 
@@ -157,8 +151,7 @@ print(tab_pp, n = Inf)
 # 6 Key numbers for the text
 # ==============================================================================
 
-# participants without any misspecified series (observed vs. expected),
-# median proportion per participant
+# participants without any misspecified series (observed vs. expected)
 pp %>%
   group_by(Test) %>%
   summarise(none_obs = round(100 * mean(x == 0), 1),

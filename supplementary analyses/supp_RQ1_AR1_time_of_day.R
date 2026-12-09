@@ -1,14 +1,11 @@
 # ==============================================================================
 # Supplementary analyses RQ1: misspecification of AR(1) models with a
 # time-of-day covariate
+# Reported in the Supplementary Materials, Section 6.6
 #
 # Same procedure as RQ1 in _analysis.R, with an AR(1) null model that includes
 # a polynomial in clock time (hours since midnight, centered within series):
 #   y_t = c + phi * y_{t-1} + sum_d gamma_d * h_t^d + e_t,  d = 1..TOD.degree
-# fitted by CLS (OLS on complete pairs; no lag spans the night or a missed
-# beep). Misspecification is tested on the standardized residuals against a
-# refit bootstrap null that simulates from the fitted model with the series'
-# own beep times (test_rb_refit_model(), section 5).
 #
 # Contents:
 #   1. Data (as in _analysis.R)
@@ -27,7 +24,6 @@ library(progressr)
 library(rlang)
 
 
-
 # ==============================================================================
 # 1 Data
 # ==============================================================================
@@ -44,7 +40,7 @@ source("helpers/bds.R")
 source("helpers/gspec.R")
 source("helpers/hsic.R")
 source("helpers/srho.R")
-source("helpers/rb_refit.R")   # statistic registry and defaults, used by test_rb_refit_model() below
+source("helpers/rb_refit.R")   
 
 # AR(1) results of the main text, for comparison in section 6
 rq1_results_main_file <- "results/rq1_results_2026-10-22_125950.Rdata"
@@ -142,9 +138,7 @@ TOD.degree <- 2
 # Series-specific inputs for fit/simulation: covariate matrix Z (one row per
 # row of the series, one column per polynomial term). d = the person's rows of
 # df.list (same rows and order as the series). Clock time comes from datetime
-# (response time; scheduled time for missed beeps where available, see
-# _data preprocessing.R). Inserted overnight NA rows have datetime = NA, so
-# their row of Z is NA.
+# (response time)
 null_aux <- function(d) {
   stopifnot("datetime" %in% names(d))
   h  <- lubridate::hour(d$datetime) + lubridate::minute(d$datetime) / 60 +
@@ -156,8 +150,7 @@ null_aux <- function(d) {
 }
 
 # CLS fit: OLS of y_t on y_{t-1} and Z_t. Rows containing an NA (in y_t,
-# y_{t-1} or Z_t) are dropped, so the first observed beep after a gap (incl.
-# the night) is not an outcome and its residual is NA.
+# y_{t-1} or Z_t) are dropped.
 null_fit <- function(x, aux) {
   x_lag <- c(NA, x[-length(x)])
   fit <- lm(x ~ x_lag + aux, na.action = na.exclude)
@@ -170,8 +163,6 @@ null_fit <- function(x, aux) {
 }
 
 # Simulation: x_t = phi x_{t-1} + g_t + e_t with g_t = Z_t gamma, centered
-# (the intercept is irrelevant because the refit estimates one). g_t = 0 where
-# Z is NA (overnight rows; masked anyway) and during the burn-in.
 null_sim <- function(par, e, n, burn, aux) {
   g <- as.numeric(aux %*% par$gamma)
   g <- g - mean(g, na.rm = TRUE)
@@ -205,8 +196,7 @@ null_info <- function(x, aux) {
 # 5 Run tests
 # ==============================================================================
 
-# Refit bootstrap for the null model of section 4 (same procedure as
-# test_rb_refit() in helpers/rb_refit.R, with the null model passed in):
+# Refit bootstrap for the null model:
 #   fit_fn(x, aux) -> list(par, res, stationary) or NULL   (null_fit)
 #   sim_fn(par, e, n, burn, aux) -> series of length n     (null_sim)
 #  1. Fit null model; observed statistics on the standardized residuals.
@@ -270,7 +260,7 @@ test_rb_refit_model <- function(x, fit_fn, sim_fn, aux = NULL,
   setNames(out, tests)
 }
 
-# normalize any test return to c(stat, p) (as in _analysis.R)
+# normalize any test return to c(stat, p) 
 .sp <- function(res) {
   if (is.null(res)) return(c(NA_real_, NA_real_))
   if (is.list(res)) return(c(res$statistic %||% NA_real_, res$p.value %||% NA_real_))
@@ -351,7 +341,7 @@ load("results/supp_rq1_AR1_TOD_results_2026-10-30_201814.Rdata")
 
 tests_p <- paste0(RQ1.tests, "_p")
 
-# 1. Misspecification rate per test ============================================
+# Misspecification rate per test ============================================
 supp_results %>%
   dplyr::select(all_of(tests_p)) %>%
   pivot_longer(everything(), names_to = "test", values_to = "p") %>%
@@ -379,42 +369,4 @@ supp_results %>%
 
 #   adcf_p gspec_p hsic_p srho_p bds_p
 # 1    259      55    259     55    57
-
-# 2. Comparison with the AR(1) results (same series, paired) ===================
-main <- local({ load(rq1_results_main_file); rq1_results })
-
-cmp <- supp_results %>%
-  dplyr::select(ID, n_obs, all_of(tests_p)) %>%
-  inner_join(dplyr::select(main, ID, all_of(tests_p)), by = "ID",
-             suffix = c("_supp", "_ar1"))
-
-for (t in tests_p) {
-  a <- cmp[[paste0(t, "_ar1")]]  <= 0.05
-  s <- cmp[[paste0(t, "_supp")]] <= 0.05
-  ok <- !is.na(a) & !is.na(s)
-  cat("\n==", t, "== (n =", sum(ok), ")\n")
-  tab <- table(AR1  = factor(a[ok], levels = c(FALSE, TRUE)),
-               supp = factor(s[ok], levels = c(FALSE, TRUE)))
-  print(tab)
-  cat(sprintf("AR(1): %.1f%%   %s: %.1f%%\n",
-              100 * mean(a[ok]), model_label, 100 * mean(s[ok])))
-  print(mcnemar.test(tab))
-}
-
-# rejection rates by series length
-cmp %>%
-  mutate(n_obs_bin = cut(n_obs,
-                         breaks = c(25, 50, 75, 100, 125, 150, Inf),
-                         labels = c("25-50","51-75","76-100","101-125","126-150",">150"),
-                         include.lowest = TRUE)) %>%
-  group_by(n_obs_bin) %>%
-  summarise(n = n(),
-            across(ends_with(c("_ar1", "_supp")), ~ mean(.x <= 0.05, na.rm = TRUE) * 100),
-            .groups = "drop")
-
-# 3. Model-specific descriptives ===============================================
-# share of series in which time of day adds to the AR(1), and its effect size
-mean(supp_results$tod_F_p <= 0.05, na.rm = TRUE)
-summary(supp_results$tod_dR2)
-summary(supp_results$phi)
 

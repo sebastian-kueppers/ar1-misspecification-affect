@@ -1,7 +1,8 @@
 # ==============================================================================
 # Supplementary analyses RQ1: series without a refit-bootstrap result
+# Reported in the Supplementary Materials, Section 6.1
 #
-# Counts, per test, why a series analysed in RQ1 (n_obs >= 25) has no p-value.
+# For each tests, counts why a series analysed in RQ1 (n_obs >= 25) has no p-value.
 # Reasons follow the order of the checks in test_rb_refit() (helpers/rb_refit.R,
 # estimator = "CLS"); each series is assigned the FIRST reason that applies:
 #   2a. AR(1) fit failed (lm error or non-finite phi)
@@ -122,7 +123,7 @@ nrow(ts_inventory)  # person x item series, 17697
 # 3 Parameters
 # ==============================================================================
 
-# Which tests should be checked? (those run in the loaded rq1_results)
+# Which tests should be checked? 
 RQ1.tests <- c(
   "adcf",
   # "gspec",

@@ -1,9 +1,7 @@
 # ==============================================================================
 # Diagnose NAs in RQ2 helper outputs (edf_gam, optimal_theta_from_SMap,
 # n_changepoints)
-#
-# Run AFTER: packages loaded, df.list / ts_inventory built, rq2_results loaded
-# (i.e. after the load("results/rq2_results_...Rdata") line).
+# Reported in the Supplementary Materials, Section 7.1
 #
 # Strategy:
 #   0. Tabulate NA patterns from rq2_results alone (no series needed).
@@ -80,7 +78,7 @@ capture <- function(expr) {
        else NA_character_)
 }
 
-# Same series extraction as in the RQ2 loop (centered, overnight NAs kept)
+# Same series extraction as in the RQ2 loop 
 ds_names <- sapply(df.list, function(df) unique(df$dataset))
 
 get_series <- function(dataset, user_ID, item) {
@@ -184,7 +182,6 @@ diag_theta <- function(ts_data, colname = "ts", drop_na = FALSE) {
   emb <- r_e$value
   if (!any(is.finite(emb$rho))) {
     out$theta_status <- "embed_all_rho_na"
-    # original: which.max() -> integer(0) -> if (is.na(e)) errors
     out$theta_would_crash_original <- TRUE
     out$theta_msg <- r_e$warn
     return(out)

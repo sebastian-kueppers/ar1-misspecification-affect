@@ -1,5 +1,6 @@
 # ==============================================================================
 # Supplementary analyses RQ2: main models + time-series length as covariate
+# Reported in the Supplementary Materials, Section 7.3.2
 #
 # Contents:
 #   A. Nonlinearity (two-part), as in _analysis.R 1a/1b, + scale(logT)
@@ -10,8 +11,7 @@
 #
 # All models: scale(adcf) + scale(logT) + (1 | dataset/person).
 # logT = log(n_obs); n_obs = number of non-missing values of the series (see
-# ts_inventory in _analysis.R); overnight NA rows are not counted. This is the
-# same covariate as in the regime-shift model (m_cp) in _analysis.R.
+# ts_inventory in _analysis.R)
 # ==============================================================================
 
 library(tidyverse)
@@ -53,7 +53,6 @@ rbind(edf_bin  = n_info(d2_edf),     # main: 15814 / 2077 / 18
       theta    = n_info(d2_theta))   # main: 16352 / 2048 / 18
 
 # Range of T and collinearity of ADCF with logT in each analysis sample
-# (ADCF is a dependence statistic and its null distribution shifts with n)
 sapply(list(edf_bin = d2_edf, edf_nl = d2_edf_nl, theta = d2_theta),
        function(d) c(T_min    = min(d$n_obs),
                      T_mdn    = median(d$n_obs),

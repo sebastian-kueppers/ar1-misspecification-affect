@@ -1,21 +1,19 @@
 # ==============================================================================
 # Supplementary analyses RQ2: state dependence (optimal S-map theta) under a
 # linear AR(1) process
+# Reported in Supplementary Materials, Section 7.3.1.1
 #
 # How often does optimal_theta_from_SMap() return theta > 0 when the data are a
-# linear Gaussian AR(1), i.e., when there is no state dependence? Compared with
-# the empirical rates (theta > 0: 67.9%, theta = 0: 32.1%, theta = 8: 22.7%).
+# linear Gaussian AR(1) without state dependence?
 #
 # Data: all series (dat$y, exact AR(1)) of the power simulation's Type I grid
-#   (power_sim/data/ar1_data_21_08_2026_12_54.RData -> ar1_grid).
+#   (power_sim/data/ar1_data_21_08_2026_12_54.RData).
 #
 # Contents:
 #   1. Optimal theta for every AR(1) series (or load archived results)
 #   2. Rates of theta > 0, theta = 0 and theta = 8 by n_obs and phi
 #   3. Comparison with the empirical series, by length bin
 #   4. Figure: theta distribution, simulated AR(1) vs. empirical
-#
-# Run from the repository root (e.g., open the .Rproj file in RStudio).
 # ==============================================================================
 
 library(tidyverse)
@@ -41,19 +39,14 @@ THETA_AR1_FILE <- "results/supp_rq2_theta_AR1_null_<stamp>.Rdata"     # set afte
 
 load(AR1_DATA_FILE)   # -> ar1_grid
 
-# n_obs = 22 is dropped: no empirical series is that short (n_obs >= 25), and
-# with a 15-point library embeddings up to E = 15 leave
-# almost no library points.
+# n_obs = 22 is dropped: no empirical series is that short (n_obs >= 25)
 ar1_run <- ar1_grid %>%
   as_tibble() %>%
   filter(n_obs > 22) %>%
   select(sim_id, n_obs, phi, dyn_er, meas_er, rep, dat)
 
-# A crash inside rEDM's C++ code kills the worker process ("Future ...
-# interrupted"), which tryCatch() cannot catch and which aborts the whole
-# future_map(). The run is therefore done in chunks (one per n_obs). If a
-# chunk fails, its series are rerun one by one, each in its own worker, so a
-# crashing series returns theta = NA (crashed = TRUE) instead of stopping the run.
+# run in chunks, in case rEDM's C++ code kills the worker process
+# crashing series returns theta = NA (crashed = TRUE)
 theta_chunk <- function(d) {
   out <- tryCatch(
     future_map_dbl(d$dat, function(x) optimal_theta_from_SMap(x$y),
@@ -152,10 +145,9 @@ theta_ar1 %>% group_by(n_obs, phi) %>% summ_theta() %>% print(n = Inf)
 # 3. Comparison with the empirical series --------------------------------------
 # ------------------------------------------------------------------------------
 # Empirical series are binned around the simulated lengths (limits at the
-# midpoints between adjacent grid values). Empirical n_obs >= 25; n_obs = 22 is not
-# simulated (see 1.).
+# midpoints between adjacent grid values). Empirical n_obs >= 25;
 
-load(RQ2_FILE)   # -> rq2_results
+load(RQ2_FILE)   # rq2_results
 
 grid_n <- sort(unique(theta_ar1$n_obs))
 breaks <- c(-Inf, head(grid_n, -1) + diff(grid_n) / 2, Inf)

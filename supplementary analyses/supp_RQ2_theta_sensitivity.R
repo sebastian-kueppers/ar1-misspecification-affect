@@ -1,8 +1,9 @@
 # ==============================================================================
 # Supplementary analyses RQ2: state dependence (optimal theta from S-map) ~ ADCF
+# Reported in the Supplementary Materials, Section 7.3.1
 #
 # Contents:
-#   A. Sensitivity models on the full sample (copied from _analysis.R, 3b/3c)
+#   A. Sensitivity models on the full sample 
 #        A1. theta at the upper bound of the tested range (theta == 8), binomial
 #        A2. plateau only (0 < theta < 8), Gamma(log)
 #   B. Same models restricted to series with >= 40 non-missing observations
@@ -11,8 +12,7 @@
 #        B3. plateau (0 < theta < 8), Gamma(log)
 #
 # All models: scale(adcf) + (1 | dataset/person).
-# n_obs = number of non-missing values of the series (see ts_inventory in
-# _analysis.R); overnight NA rows are not counted.
+# n_obs = number of non-missing values of the series
 # ==============================================================================
 
 library(tidyverse)
@@ -24,7 +24,6 @@ load("results/rq1_results_2026-10-22_125950.Rdata")
 load("results/rq2_results_2026-10-13_112850.Rdata")
 
 # minimum number of non-missing observations for the restricted sample
-# check_RQ2_missingness.R showed 20% of S-maps failing for TS with < 50 obs.
 min_obs <- 50
 
 # ------------------------------------------------------------------------------
@@ -249,15 +248,4 @@ summary(m_theta_gam_adcf.40)
 # ---
 #   Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
-# ------------------------------------------------------------------------------
-# Overview of the ADCF effects -------------------------------------------------
-# ------------------------------------------------------------------------------
 
-theta_models <- list(
-  "theta > 0, full"         = m_theta_bin_adcf.40,   # replaced below if main model is loaded
-  "theta == 8, full"        = m_theta_bin_adcf.8,
-  "plateau, full"           = m_theta_gam_adcf,
-  "theta > 0, n_obs >= 40"  = m_theta_bin_adcf.40,
-  "theta == 8, n_obs >= 40" = m_theta_bin_adcf.8.40,
-  "plateau, n_obs >= 40"    = m_theta_gam_adcf.40
-)
