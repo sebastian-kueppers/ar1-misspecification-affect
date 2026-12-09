@@ -2,23 +2,7 @@
 # Supplementary analyses RQ3: Person-level characteristics and AR(1)
 # misspecification for sadness (SAD) and happiness (HAP) time series only
 #
-# Exploratory and post hoc (not preregistered). Motivated by the higher AR(1)
-# misspecification rate of negative vs. positive affect and the floor-effect
-# account in the Discussion: if misspecification of negative affect series
-# partly reflects floor effects, traits associated with higher negative affect
-# (depression, neuroticism) should predict LESS misspecification of a negative
-# affect item (SAD), and life satisfaction MORE; for a positive affect item
-# (HAP), which is rarely at the floor, these associations should be weaker or
-# absent. SAD and HAP are the most frequently assessed NA and PA constructs
-# (17 datasets each).
-#
-# Models as in _analysis.R, Section 4 (RQ3): ordered beta regression (logit),
-# ADCF statistic of each series predicted by one within-dataset standardized
-# trait, random intercepts for datasets and persons nested in datasets.
-# Each person contributes a single SAD and a single HAP series (Section 3). In
-# the per-construct models the person intercept is then not identified
-# separately from the ordered beta dispersion, so only a dataset intercept is
-# used. The trait x construct models (Section 5) keep (1 | dataset/person).
+# Exploratory and post hoc (not preregistered). 
 #
 # Contents:
 #   1. Saved RQ1 results and person-level data
@@ -43,7 +27,7 @@ load("results/rq1_results_2026-10-22_125950.Rdata")
 # preprocessed data for the person-level characteristics
 load("data/processed/data_processed.Rdata")
 
-## Person inventory (identical to _analysis.R, Section 1)
+## Person inventory 
 person_inventory <- lapply(seq_along(df.list), function(k){
   d <- df.list[[k]]
   grab <- function(var) if (var %in% names(d)) d[[var]] else NA_real_
@@ -301,42 +285,45 @@ summary(m_hap_swl)
 # 5 Contrast: trait x construct (SAD vs. HAP)
 # ==============================================================================
 
-# Both constructs in one model; persons contribute a SAD and a HAP series, so
-# the main-model random structure (1 | dataset/person) is identified.
-# Reference construct = SAD: `trait` = SAD slope, `trait:constructHAP` = HAP
-# slope minus SAD slope (test of a difference between SAD and HAP).
+# Both constructs in one model
 
 # depression
 d3s_int_dep <- d3s %>%
   filter(!is.na(DEP_z))
 
 m_int_dep <- glmmTMB(adcf ~ DEP_z * construct + (1 | dataset/person),
-                  family = ordbeta, data = d3s_int_dep)
-
+                     dispformula = ~ construct,
+                     family = ordbeta, data = d3s_int_dep)
 summary(m_int_dep)
 # Family: ordbeta  ( logit )
 # Formula:          adcf ~ DEP_z * construct + (1 | dataset/person)
+# Dispersion:            ~construct
 # Data: d3s_int_dep
-#
-# AIC       BIC    logLik -2*log(L)  df.resid
-# -10101.3  -10045.3    5059.7  -10119.3      3733
-#
+# 
+# AIC       BIC    logLik -2*log(L)  df.resid 
+# -10469.1  -10406.8    5244.6  -10489.1      3732 
+# 
 # Random effects:
-#
+#   
 #   Conditional model:
 #   Groups         Name        Variance Std.Dev.
-# person:dataset (Intercept) 0.17180  0.4145
-# dataset        (Intercept) 0.03399  0.1844
+# person:dataset (Intercept) 0.14730  0.3838  
+# dataset        (Intercept) 0.04207  0.2051  
 # Number of obs: 3742, groups:  person:dataset, 2006; dataset, 17
-#
-# Dispersion parameter for ordbeta family (): 27.1
-#
+# 
 # Conditional model:
-#   Estimate Std. Error z value Pr(>|z|)
-# (Intercept)        -2.03514    0.04799  -42.41  < 2e-16 ***
-#   DEP_z              -0.05444    0.01614   -3.37 0.000745 ***
-#   constructHAP       -0.28605    0.02033  -14.07  < 2e-16 ***
-#   DEP_z:constructHAP  0.04823    0.01985    2.43 0.015139 *
+#   Estimate Std. Error z value Pr(>|z|)    
+# (Intercept)        -1.96769    0.05377  -36.59  < 2e-16 ***
+#   DEP_z              -0.05308    0.01836   -2.89  0.00384 ** 
+#   constructHAP       -0.40740    0.02108  -19.33  < 2e-16 ***
+#   DEP_z:constructHAP  0.04538    0.01953    2.32  0.02012 *  
+#   ---
+#   Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+# 
+# Dispersion model:
+#   Estimate Std. Error z value Pr(>|z|)    
+# (Intercept)   2.74241    0.03919   69.98   <2e-16 ***
+#   constructHAP  1.33506    0.07781   17.16   <2e-16 ***
 #   ---
 #   Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -346,33 +333,39 @@ d3s_int_neur <- d3s %>%
   filter(!is.na(NEUR_z))
 
 m_int_neur <- glmmTMB(adcf ~ NEUR_z * construct + (1 | dataset/person),
-                  family = ordbeta, data = d3s_int_neur)
-
+                      dispformula = ~ construct,
+                      family = ordbeta, data = d3s_int_neur)
 summary(m_int_neur)
 # Family: ordbeta  ( logit )
 # Formula:          adcf ~ NEUR_z * construct + (1 | dataset/person)
+# Dispersion:            ~construct
 # Data: d3s_int_neur
-#
-# AIC       BIC    logLik -2*log(L)  df.resid
-# -9193.8   -9138.7    4605.9   -9211.8      3339
-#
+# 
+# AIC       BIC    logLik -2*log(L)  df.resid 
+# -9468.8   -9407.6    4744.4   -9488.8      3338 
+# 
 # Random effects:
-#
+#   
 #   Conditional model:
 #   Groups         Name        Variance Std.Dev.
-# person:dataset (Intercept) 0.18448  0.4295
-# dataset        (Intercept) 0.04141  0.2035
+# person:dataset (Intercept) 0.15258  0.3906  
+# dataset        (Intercept) 0.05433  0.2331  
 # Number of obs: 3348, groups:  person:dataset, 1753; dataset, 16
-#
-# Dispersion parameter for ordbeta family ():   29
-#
+# 
 # Conditional model:
-#   Estimate Std. Error z value Pr(>|z|)
-# (Intercept)         -2.07712    0.05413  -38.37   <2e-16 ***
-#   NEUR_z              -0.01800    0.01681   -1.07    0.284
-# constructHAP        -0.27164    0.02081  -13.05   <2e-16 ***
-#   NEUR_z:constructHAP  0.01959    0.02049    0.96    0.339
+#   Estimate Std. Error z value Pr(>|z|)    
+# (Intercept)         -2.01864    0.06205  -32.53   <2e-16 ***
+#   NEUR_z              -0.01029    0.01885   -0.55    0.585    
+# constructHAP        -0.38213    0.02165  -17.65   <2e-16 ***
+#   NEUR_z:constructHAP  0.00635    0.02010    0.32    0.752    
 # ---
+#   Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+# 
+# Dispersion model:
+#   Estimate Std. Error z value Pr(>|z|)    
+# (Intercept)   2.82610    0.04188   67.48   <2e-16 ***
+#   constructHAP  1.26876    0.08186   15.50   <2e-16 ***
+#   ---
 #   Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
 
@@ -381,80 +374,39 @@ d3s_int_swl <- d3s %>%
   filter(!is.na(SWL_z))
 
 m_int_swl <- glmmTMB(adcf ~ SWL_z * construct + (1 | dataset/person),
-                  family = ordbeta, data = d3s_int_swl)
-
+                     dispformula = ~ construct,
+                     family = ordbeta, data = d3s_int_swl)
 summary(m_int_swl)
 # Family: ordbeta  ( logit )
 # Formula:          adcf ~ SWL_z * construct + (1 | dataset/person)
+# Dispersion:            ~construct
 # Data: d3s_int_swl
-#
-# AIC       BIC    logLik -2*log(L)  df.resid
-# -8520.2   -8465.6    4269.1   -8538.2      3171
-#
+# 
+# AIC       BIC    logLik -2*log(L)  df.resid 
+# -8913.9   -8853.3    4467.0   -8933.9      3170 
+# 
 # Random effects:
-#
+#   
 #   Conditional model:
 #   Groups         Name        Variance Std.Dev.
-# person:dataset (Intercept) 0.18541  0.4306
-# dataset        (Intercept) 0.03817  0.1954
+# person:dataset (Intercept) 0.15438  0.3929  
+# dataset        (Intercept) 0.04813  0.2194  
 # Number of obs: 3180, groups:  person:dataset, 1725; dataset, 13
-#
-# Dispersion parameter for ordbeta family (): 27.1
-#
+# 
 # Conditional model:
-#   Estimate Std. Error z value Pr(>|z|)
-# (Intercept)        -2.021898   0.057435  -35.20   <2e-16 ***
-#   SWL_z               0.031709   0.017523    1.81   0.0704 .
-# constructHAP       -0.326908   0.022342  -14.63   <2e-16 ***
-#   SWL_z:constructHAP -0.003791   0.021594   -0.18   0.8606
+#   Estimate Std. Error z value Pr(>|z|)    
+# (Intercept)        -1.952918   0.064902 -30.090   <2e-16 ***
+#   SWL_z               0.026652   0.020104   1.326    0.185    
+# constructHAP       -0.464406   0.023147 -20.063   <2e-16 ***
+#   SWL_z:constructHAP  0.005553   0.021060   0.264    0.792    
 # ---
+#   Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+# 
+# Dispersion model:
+#   Estimate Std. Error z value Pr(>|z|)    
+# (Intercept)   2.66839    0.04203   63.49   <2e-16 ***
+#   constructHAP  1.55086    0.09151   16.95   <2e-16 ***
+#   ---
 #   Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
 
-# reference: pooled main-text estimates (Table 3; all items)
-#   Neuroticism       b = -0.012, SE = 0.010, p = .232
-#   Depression        b = -0.024, SE = 0.009, p = .007
-#   Life satisfaction b =  0.016, SE = 0.010, p = .097
-
-
-## confidence intervals:
-
-# random-effect variances, 95% Wald CI (log-SD scale, back-transformed)
-confint(m_sad_dep,  parm = "theta_", method = "Wald")^2
-# 2.5 %     97.5 %   Estimate
-# Std.Dev.(Intercept)|dataset 0.01089454 0.05726342 0.02497716
-
-confint(m_sad_neur, parm = "theta_", method = "Wald")^2
-# 2.5 %     97.5 %   Estimate
-# Std.Dev.(Intercept)|dataset 0.01060996 0.05682934 0.02455518
-
-confint(m_sad_swl,  parm = "theta_", method = "Wald")^2
-# 2.5 %     97.5 %   Estimate
-# Std.Dev.(Intercept)|dataset 0.0108727 0.07096132 0.02777663
-
-confint(m_hap_dep,  parm = "theta_", method = "Wald")^2
-# 2.5 %     97.5 %   Estimate
-# Std.Dev.(Intercept)|dataset 0.01831034 0.08153254 0.03863791
-
-confint(m_hap_neur, parm = "theta_", method = "Wald")^2
-# 2.5 %    97.5 %   Estimate
-# Std.Dev.(Intercept)|dataset 0.02415762 0.1128788 0.05221957
-
-confint(m_hap_swl,  parm = "theta_", method = "Wald")^2
-# 2.5 %    97.5 %   Estimate
-# Std.Dev.(Intercept)|dataset 0.01923407 0.1044772 0.04482768
-
-confint(m_int_dep,  parm = "theta_", method = "Wald")^2
-# 2.5 %     97.5 %   Estimate
-# Std.Dev.(Intercept)|person:dataset 0.15169183 0.19457310 0.17179974
-# Std.Dev.(Intercept)|dataset        0.01632859 0.07074047 0.03398665
-
-confint(m_int_neur, parm = "theta_", method = "Wald")^2
-# 2.5 %     97.5 %   Estimate
-# Std.Dev.(Intercept)|person:dataset 0.16296645 0.20882372 0.18447563
-# Std.Dev.(Intercept)|dataset        0.01945633 0.08811973 0.04140636
-
-confint(m_int_swl,  parm = "theta_", method = "Wald")^2
-# 2.5 %     97.5 %   Estimate
-# Std.Dev.(Intercept)|person:dataset 0.16303132 0.21086762 0.18541312
-# Std.Dev.(Intercept)|dataset        0.01667829 0.08736709 0.03817242
