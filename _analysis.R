@@ -500,11 +500,24 @@ print(tab_len, n = Inf, width = Inf)
 # 18 Emotion Regulation Effort (2020)                             133      931     46      26    56         0      896     16.2
 
 
-# Misspecification of long time series
-long <- dplyr::filter(rq1_results, n_obs > 150)
-cluster_ci(long, "adcf_p")
-# est  2.5% 97.5% 
-#   52.8  48.2  57.5 
+# Misspecification by time series length (descriptive)
+rq1_results %>%
+  mutate(len = cut(n_obs, c(25, 50, 75, 100, 125, 150, Inf),
+                   labels = c("26-50","51-75","76-100","101-125","126-150",">150"))) %>%
+  group_by(len) %>%
+  summarise(n_adcf = sum(!is.na(adcf_p)), ADCF = round(100 * mean(adcf_p <= .05, na.rm = TRUE), 1),
+            n_bds  = sum(!is.na(bds_p)),  BDS  = round(100 * mean(bds_p  <= .05, na.rm = TRUE), 1),
+            n_datasets = n_distinct(dataset))
+# A tibble: 6 × 6
+# len     n_adcf  ADCF n_bds   BDS n_datasets
+# <fct>    <int> <dbl> <int> <dbl>      <int>
+# 1 26-50     2743  11.6  2942   8.2         14
+# 2 51-75    11060  21.8 11059  19.5         18
+# 3 76-100    1821  41.2  1821  39.2          8
+# 4 101-125    564  37.1   564  38.7          3
+# 5 126-150    288  35.1   288  35.8          2
+# 6 >150       964  52.8   964  55.4          2
+
 
 # all
 rq1_results %>%
