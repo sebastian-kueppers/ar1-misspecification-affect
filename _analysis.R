@@ -345,27 +345,6 @@ with_progress({
           if (!is.null(rb)) for (t in names(rb)) R[[t]] <- .sp(rb[[t]])
         }
 
-        # Residual permutation null (OLD, no refit) on the CLS residuals.
-        # na.exclude keeps res aligned to ts: NA wherever y_t or y_{t-1} is NA,
-        # incl. the first observed beep after the night. Under pairwise
-        # deletion the permutation holds these NA positions fixed.
-        # if (!is.null(ar_fit)) {
-        #   res <- as.numeric(residuals(ar_fit))
-        #   rp <- list(
-        #     adcf  = function() test_adcf (res, input = "residual", max_lag = 1,
-        #                                   na_handling = na_handling, B = B, seed = row_id),
-        #     gspec = function() test_gspec(res, input = "residual",
-        #                                   na_handling = na_handling, B = B, seed = row_id),
-        #     hsic  = function() test_hsic (res, input = "residual", max_lag = 1,
-        #                                   na_handling = na_handling, B = B, seed = row_id),
-        #     srho  = function() test_srho (res, input = "residual", max_lag = 1,
-        #                                   B = B, seed = row_id),
-        #     bds   = function() test_bds  (res, input = "residual", m = 2, eps = 1,
-        #                                   B = B, seed = row_id)
-        #   )
-        #   for (t in RQ1.tests) R[[t]] <- .sp(tryCatch(rp[[t]](), error = function(e) NULL))
-        # }
-
         data.frame(
           ID, dataset, UUID, item, construct, affect_type,
           n_obs, n_na = sum(is.na(ts)), row_id, phi, sigma2,
@@ -543,19 +522,23 @@ rq1_results %>%
 
 tests <- c("adcf_p", "srho_p", "hsic_p", "gspec_p", "bds_p")
 
-rq1_results %>%
-  mutate(n_sig = rowSums(across(all_of(tests), ~ .x <= 0.05), na.rm = TRUE)) %>%
-  count(n_sig) %>%
-  mutate(pct = n / sum(n) * 100) %>%
-  arrange(desc(n_sig))
+cc <- rq1_results %>% filter(if_all(all_of(tests), ~ !is.na(.x)))
+nrow(cc)                          # number of time series all tests could be applied to: 17437
+nrow(rq1_results) - nrow(cc)      # series excluded (≥ 1 test not applicable): 260
 
-# n_sig     n       pct
-# 1     5  1539  8.696389
-# 2     4  1193  6.741256
-# 3     3  1021  5.769339
-# 4     2  1247  7.046392
-# 5     1  2213 12.504944
-# 6     0 10484 59.241679
+cc %>%
+  mutate(n_sig = rowSums(across(all_of(tests), ~ .x <= 0.05))) %>%
+  count(n_sig) %>%
+  mutate(pct = round(100 * n / sum(n), 1)) %>%
+  arrange(desc(n_sig))
+# n_sig     n  pct
+# 1     5  1539  8.8
+# 2     4  1193  6.8
+# 3     3  1021  5.9
+# 4     2  1245  7.1
+# 5     1  2182 12.5
+# 6     0 10257 58.8
+
 
 # Visualization in UpSet plot
 
@@ -588,7 +571,7 @@ p <- upset(
   width_ratio = 0.2,
   name = "Test combination",
   base_annotations = list(
-    "Share of all series (%)" = intersection_size(
+    "Share of series (%)" = intersection_size(
       mode = "exclusive_intersection",
       bar_number_threshold = 1,
       text = list(size = 3.2),                    # was 2.5
@@ -611,7 +594,7 @@ p <- upset(
       labels = function(x) paste0(round(x / n_all * 100), "%"),
       expand = expansion(mult = c(0, 0.02))
     ) +
-    ylab("Flagged (of all series)")
+    ylab("Flagged (%)")
 )
 
 p
