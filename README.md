@@ -1,9 +1,8 @@
 # Affect as a Complex System: How Often Do AR(1) Models Fail to Capture Daily Affect Dynamics?
 
-Analysis code for Kueppers, S., Holtmann, J., Kostakos, V., Lange, J., Kalokerinos, E. K., & Koval, P. (2026). _Affect as a Complex System: How Often Do AR(1) Models Fail to Capture Daily Affect Dynamics?_.
+Analysis code for Kueppers, S., Holtmann, J., Kostakos, V., Lange, J., Kalokerinos, E. K., & Koval, P. (2027). _Affect as a Complex System: How Often Do AR(1) Models Fail to Capture Daily Affect Dynamics?_.
 
 - Preregistration: [https://doi.org/10.17605/OSF.IO/3CWXH](https://doi.org/10.17605/OSF.IO/3CWXH)
-- Archived version of this repository: 
 
 ## Data availability
 
