@@ -1,4 +1,4 @@
-# Beyond Linear Dynamics: AR(1) Misspecification and Complexity in Daily Life Affect Data
+# Affect as a Complex System: How Often Do AR(1) Models Fail to Capture Daily Affect Dynamics?
 
 Analysis code for Kueppers, S., Holtmann, J., Kostakos, V., Lange, J., Kalokerinos, E. K., & Koval, P. (2026). _Affect as a Complex System: How Often Do AR(1) Models Fail to Capture Daily Affect Dynamics?_.
 
